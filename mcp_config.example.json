@@ -1,0 +1,10 @@
+{
+  "mcpServers": {
+    "nahimic": {
+      "command": "python",
+      "args": [
+        "C:\\path\\to\\nahimic-mcp\\server.py"
+      ]
+    }
+  }
+}

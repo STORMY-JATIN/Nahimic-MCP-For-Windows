@@ -1,0 +1,551 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Nahimic MCP — AI Audio Control for Windows</title>
+  <meta name="description" content="Zero-dependency MCP server that lets AI assistants read and tune Nahimic by SteelSeries on Windows 10/11." />
+  <style>
+    :root {
+      --bg: #070b12;
+      --surface: #0e1623;
+      --surface-2: #142033;
+      --border: rgba(56, 189, 248, 0.16);
+      --text: #e6eef8;
+      --muted: #8ea4c0;
+      --cyan: #22d3ee;
+      --blue: #3b82f6;
+      --emerald: #10b981;
+      --glow: rgba(34, 211, 238, 0.18);
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Inter, Roboto, sans-serif;
+      background:
+        radial-gradient(900px 500px at 15% -10%, rgba(34, 211, 238, 0.12), transparent 60%),
+        radial-gradient(700px 450px at 85% 5%, rgba(59, 130, 246, 0.12), transparent 60%),
+        var(--bg);
+      color: var(--text);
+      line-height: 1.6;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    .container {
+      max-width: 1080px;
+      margin: 0 auto;
+      padding: 0 24px;
+    }
+
+    header {
+      padding: 28px 0;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      border-bottom: 1px solid rgba(255, 255, 255, 0.06);
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      font-weight: 700;
+      font-size: 1.1rem;
+      letter-spacing: 0.02em;
+    }
+
+    .brand-dot {
+      width: 10px;
+      height: 10px;
+      border-radius: 50%;
+      background: var(--cyan);
+      box-shadow: 0 0 14px var(--cyan);
+    }
+
+    nav {
+      display: flex;
+      gap: 22px;
+      font-size: 0.92rem;
+    }
+
+    nav a {
+      color: var(--muted);
+      text-decoration: none;
+      transition: color 0.15s;
+    }
+
+    nav a:hover { color: var(--cyan); }
+
+    .hero {
+      padding: 72px 0 56px;
+      display: grid;
+      grid-template-columns: 1.15fr 0.85fr;
+      gap: 40px;
+      align-items: center;
+    }
+
+    .badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      padding: 6px 12px;
+      border-radius: 999px;
+      background: rgba(34, 211, 238, 0.08);
+      border: 1px solid var(--border);
+      color: var(--cyan);
+      font-size: 0.82rem;
+      font-weight: 600;
+      margin-bottom: 18px;
+    }
+
+    h1 {
+      font-size: clamp(2.1rem, 4.2vw, 3.2rem);
+      line-height: 1.12;
+      letter-spacing: -0.02em;
+      margin-bottom: 18px;
+    }
+
+    .grad {
+      background: linear-gradient(120deg, #e6eef8 15%, var(--cyan) 60%, var(--blue) 100%);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+    }
+
+    .lead {
+      color: var(--muted);
+      font-size: 1.08rem;
+      margin-bottom: 28px;
+      max-width: 56ch;
+    }
+
+    .actions {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 12px;
+    }
+
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      padding: 12px 20px;
+      border-radius: 10px;
+      font-weight: 600;
+      font-size: 0.95rem;
+      text-decoration: none;
+      cursor: pointer;
+      border: 1px solid transparent;
+      transition: transform 0.15s, box-shadow 0.15s, border-color 0.15s;
+    }
+
+    .btn:hover { transform: translateY(-1px); }
+
+    .btn-primary {
+      background: linear-gradient(135deg, var(--cyan), var(--blue));
+      color: #06101b;
+      box-shadow: 0 8px 26px rgba(34, 211, 238, 0.25);
+    }
+
+    .btn-ghost {
+      background: var(--surface);
+      color: var(--text);
+      border-color: var(--border);
+    }
+
+    .btn-ghost:hover { border-color: var(--cyan); }
+
+    /* Interactive EQ Preview Card */
+    .eq-card {
+      background: linear-gradient(180deg, rgba(20, 32, 51, 0.9), rgba(11, 18, 30, 0.95));
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      padding: 22px;
+      box-shadow: 0 20px 50px rgba(0, 0, 0, 0.45), 0 0 36px var(--glow);
+    }
+
+    .eq-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 16px;
+    }
+
+    .eq-title {
+      font-size: 0.85rem;
+      text-transform: uppercase;
+      letter-spacing: 0.1em;
+      color: var(--cyan);
+      font-weight: 700;
+    }
+
+    .preset-pills {
+      display: flex;
+      gap: 6px;
+    }
+
+    .pill {
+      background: rgba(255, 255, 255, 0.05);
+      border: 1px solid rgba(255, 255, 255, 0.1);
+      color: var(--muted);
+      padding: 4px 10px;
+      border-radius: 999px;
+      font-size: 0.78rem;
+      cursor: pointer;
+      transition: all 0.15s;
+    }
+
+    .pill.active {
+      background: rgba(34, 211, 238, 0.18);
+      border-color: var(--cyan);
+      color: var(--text);
+    }
+
+    .eq-bars {
+      display: grid;
+      grid-template-columns: repeat(10, 1fr);
+      gap: 8px;
+      height: 150px;
+      align-items: end;
+      padding: 16px 8px 8px;
+      background: rgba(0, 0, 0, 0.25);
+      border-radius: 12px;
+      border: 1px solid rgba(255, 255, 255, 0.04);
+    }
+
+    .bar-col {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      height: 100%;
+      justify-content: flex-end;
+      gap: 6px;
+    }
+
+    .bar-track {
+      width: 10px;
+      height: 100px;
+      background: rgba(255, 255, 255, 0.06);
+      border-radius: 999px;
+      position: relative;
+      overflow: hidden;
+      display: flex;
+      align-items: flex-end;
+    }
+
+    .bar-fill {
+      width: 100%;
+      background: linear-gradient(180deg, var(--cyan), var(--blue));
+      border-radius: 999px;
+      transition: height 0.35s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+
+    .bar-val {
+      font-size: 0.68rem;
+      color: var(--text);
+      font-variant-numeric: tabular-nums;
+    }
+
+    .bar-freq {
+      font-size: 0.64rem;
+      color: var(--muted);
+    }
+
+    .eq-meta {
+      margin-top: 14px;
+      display: flex;
+      justify-content: space-between;
+      font-size: 0.8rem;
+      color: var(--muted);
+    }
+
+    section {
+      padding: 52px 0;
+      border-top: 1px solid rgba(255, 255, 255, 0.06);
+    }
+
+    h2 {
+      font-size: 1.65rem;
+      margin-bottom: 10px;
+    }
+
+    .sec-sub {
+      color: var(--muted);
+      margin-bottom: 28px;
+    }
+
+    .grid-3 {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 18px;
+    }
+
+    .card {
+      background: var(--surface);
+      border: 1px solid rgba(255, 255, 255, 0.07);
+      border-radius: 14px;
+      padding: 20px;
+    }
+
+    .card h3 {
+      font-size: 1.02rem;
+      margin-bottom: 8px;
+      color: var(--text);
+    }
+
+    .card p {
+      font-size: 0.9rem;
+      color: var(--muted);
+    }
+
+    .tools-grid {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 14px;
+    }
+
+    .tool-item {
+      background: var(--surface);
+      border: 1px solid rgba(255, 255, 255, 0.07);
+      border-radius: 12px;
+      padding: 16px 18px;
+    }
+
+    .tool-name {
+      font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+      color: var(--cyan);
+      font-size: 0.92rem;
+      font-weight: 600;
+      margin-bottom: 6px;
+    }
+
+    .tool-desc {
+      font-size: 0.88rem;
+      color: var(--muted);
+    }
+
+    .code-box {
+      position: relative;
+      background: #050910;
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 18px 20px;
+      overflow-x: auto;
+      font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+      font-size: 0.88rem;
+      color: #cfe4ff;
+    }
+
+    .copy-btn {
+      position: absolute;
+      top: 12px;
+      right: 12px;
+      background: var(--surface-2);
+      color: var(--cyan);
+      border: 1px solid var(--border);
+      padding: 5px 12px;
+      border-radius: 8px;
+      font-size: 0.78rem;
+      cursor: pointer;
+    }
+
+    .copy-btn:hover { background: rgba(34, 211, 238, 0.15); }
+
+    footer {
+      padding: 36px 0 48px;
+      border-top: 1px solid rgba(255, 255, 255, 0.06);
+      color: var(--muted);
+      font-size: 0.88rem;
+      display: flex;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 12px;
+    }
+
+    footer a { color: var(--cyan); text-decoration: none; }
+
+    @media (max-width: 860px) {
+      .hero { grid-template-columns: 1fr; padding-top: 44px; }
+      .grid-3, .tools-grid { grid-template-columns: 1fr; }
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <header>
+      <div class="brand">
+        <span class="brand-dot"></span>
+        <span>nahimic-mcp</span>
+      </div>
+      <nav>
+        <a href="#features">Features</a>
+        <a href="#tools">Tools</a>
+        <a href="#setup">Setup</a>
+      </nav>
+    </header>
+
+    <section class="hero" style="border-top: none;">
+      <div>
+        <div class="badge">Windows 10/11 · Zero Dependencies · MCP Stdio</div>
+        <h1>Control <span class="grad">Nahimic Audio</span> with Natural Language</h1>
+        <p class="lead">
+          No more hunting through audio sub-menus. Connect your AI assistant to Nahimic by SteelSeries to switch profiles, sculpt your 10-band EQ, toggle Surround Sound, or enable Night Mode in one prompt.
+        </p>
+        <div class="actions">
+          <a class="btn btn-primary" href="#setup">Get Started</a>
+          <a class="btn btn-ghost" href="#tools">Explore 8 MCP Tools</a>
+        </div>
+      </div>
+
+      <div class="eq-card" aria-label="Interactive EQ Preset Preview">
+        <div class="eq-header">
+          <span class="eq-title">Live Preset Preview</span>
+          <div class="preset-pills">
+            <button class="pill active" data-preset="music">Music Clarity</button>
+            <button class="pill" data-preset="movie">Movie Night</button>
+            <button class="pill" data-preset="gaming">Gaming</button>
+          </div>
+        </div>
+        <div class="eq-bars" id="eqBars"></div>
+        <div class="eq-meta" id="eqMeta"></div>
+      </div>
+    </section>
+
+    <section id="features">
+      <h2>Built for Real Laptop Acoustics</h2>
+      <p class="sec-sub">Works cleanly with Nahimic's official Windows audio pipeline without breaking OEM speaker protection.</p>
+      <div class="grid-3">
+        <div class="card">
+          <h3>Zero Pip Dependencies</h3>
+          <p>Runs on Python 3 standard library plus Windows PowerShell's built-in <code>UIAutomationClient</code>. Nothing extra to compile or install.</p>
+        </div>
+        <div class="card">
+          <h3>Atomic One-Shot Tuning</h3>
+          <p>Switch profile, set Surround / Stabilizer / Voices / Bass / Treble, and sculpt all 10 EQ bands in a single <code>nahimic_apply_tuning</code> call.</p>
+        </div>
+        <div class="card">
+          <h3>Self-Healing & Safe</h3>
+          <p>Wakes Nahimic automatically if minimized, recovers from internal UI RPC stalls, and guards <code>nahimic_reset</code> behind <code>confirm: true</code>.</p>
+        </div>
+      </div>
+    </section>
+
+    <section id="tools">
+      <h2>8 MCP Tools Included</h2>
+      <p class="sec-sub">Covers the Audio dashboard, 10-band Equalizer, Easy Surround, Sound Sharing, and Settings.</p>
+      <div class="tools-grid">
+        <div class="tool-item">
+          <div class="tool-name">nahimic_get_state</div>
+          <div class="tool-desc">Reads device name, active profile, Effects ON/OFF, Surround, Stabilizer, Night Mode, Voices/Bass/Treble, volume/mute, and optional 10-band EQ.</div>
+        </div>
+        <div class="tool-item">
+          <div class="tool-name">nahimic_set_profile</div>
+          <div class="tool-desc">Switches between <code>Music</code>, <code>Movie</code>, <code>Communication</code>, <code>Gaming</code>, and <code>SMART</code>.</div>
+        </div>
+        <div class="tool-item">
+          <div class="tool-name">nahimic_set_audio_controls</div>
+          <div class="tool-desc">Toggles Effects, Surround Sound, Volume Stabilizer, Night Mode, Mute, Volume, and sets Voices/Bass/Treble (-12 to +12 dB).</div>
+        </div>
+        <div class="tool-item">
+          <div class="tool-name">nahimic_set_equalizer</div>
+          <div class="tool-desc">Enables/disables EQ, selects presets (<code>Custom</code>, <code>Dialogues</code>, <code>Immersion</code>, <code>Dynamic</code>), and tunes <code>32Hz</code>–<code>16000Hz</code>.</div>
+        </div>
+        <div class="tool-item">
+          <div class="tool-name">nahimic_apply_tuning</div>
+          <div class="tool-desc">Atomically switches profile and applies main audio controls + 10-band EQ settings in one fast call.</div>
+        </div>
+        <div class="tool-item">
+          <div class="tool-name">nahimic_reset</div>
+          <div class="tool-desc">Resets the active <code>profile</code> or <code>equalizer</code> back to defaults. Requires <code>confirm: true</code>.</div>
+        </div>
+        <div class="tool-item">
+          <div class="tool-name">nahimic_get_features</div>
+          <div class="tool-desc">Inspects <code>Easy Surround</code>, <code>Sound Sharing</code>, <code>Sound Tracker Engine</code>, UI Theme, and Nahimic/driver versions.</div>
+        </div>
+        <div class="tool-item">
+          <div class="tool-name">nahimic_set_features</div>
+          <div class="tool-desc">Toggles <code>Easy Surround</code>, <code>Sound Sharing</code>, <code>Sound Tracker Engine</code>, or switches theme (<code>Dark</code>/<code>Light</code>/<code>System</code>).</div>
+        </div>
+      </div>
+    </section>
+
+    <section id="setup">
+      <h2>2-Minute Setup</h2>
+      <p class="sec-sub">Add the server to your MCP client's <code>mcp_config.json</code> and reload MCP tools.</p>
+      <div class="code-box">
+        <button class="copy-btn" onclick="copyConfig(this)">Copy JSON</button>
+<pre id="configJson">{
+  "mcpServers": {
+    "nahimic": {
+      "command": "python",
+      "args": [
+        "C:\\path\\to\\nahimic-mcp\\server.py"
+      ]
+    }
+  }
+}</pre>
+      </div>
+    </section>
+
+    <footer>
+      <span>Nahimic MCP · Open Source (MIT)</span>
+      <span>Built for Windows 10/11 + Model Context Protocol</span>
+    </footer>
+  </div>
+
+  <script>
+    const FREQS = ["32", "64", "125", "250", "500", "1k", "2k", "4k", "8k", "16k"];
+    const PRESETS = {
+      music: {
+        vals: [-2, 0, 4, -2, -1, 1, 2, 3, 3, 2],
+        meta: ["Profile: Music · Surround: OFF", "Voices +1 · Bass +2 · Treble +3 dB"]
+      },
+      movie: {
+        vals: [-2, 1, 4, -2, 0, 1, 3, 3, 2, 1],
+        meta: ["Profile: Movie · Night Mode: ON", "Voices +2 · Bass +3 · Treble +2 dB"]
+      },
+      gaming: {
+        vals: [-1, 3, 5, -2, -1, 1, 3, 4, 3, 2],
+        meta: ["Profile: Gaming · Surround: ON", "Voices +2 · Bass +4 · Treble +3 dB"]
+      }
+    };
+
+    const eqBars = document.getElementById("eqBars");
+    const eqMeta = document.getElementById("eqMeta");
+
+    function renderEQ(key) {
+      const p = PRESETS[key];
+      eqBars.innerHTML = p.vals.map((v, i) => {
+        const pct = Math.round(((v + 12) / 24) * 100);
+        const sign = v > 0 ? `+${v}` : `${v}`;
+        return `
+          <div class="bar-col">
+            <span class="bar-val">${sign}</span>
+            <div class="bar-track">
+              <div class="bar-fill" style="height:${pct}%"></div>
+            </div>
+            <span class="bar-freq">${FREQS[i]}</span>
+          </div>
+        `;
+      }).join("");
+      eqMeta.innerHTML = `<span>${p.meta[0]}</span><span>${p.meta[1]}</span>`;
+    }
+
+    document.querySelectorAll(".pill").forEach(btn => {
+      btn.addEventListener("click", () => {
+        document.querySelectorAll(".pill").forEach(b => b.classList.remove("active"));
+        btn.classList.add("active");
+        renderEQ(btn.dataset.preset);
+      });
+    });
+
+    function copyConfig(btn) {
+      navigator.clipboard.writeText(document.getElementById("configJson").textContent);
+      btn.textContent = "Copied!";
+      setTimeout(() => { btn.textContent = "Copy JSON"; }, 1600);
+    }
+
+    renderEQ("music");
+  </script>
+</body>
+</html>
